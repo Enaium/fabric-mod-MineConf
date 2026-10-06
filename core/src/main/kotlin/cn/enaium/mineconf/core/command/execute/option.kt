@@ -17,6 +17,7 @@
 package cn.enaium.mineconf.core.command.execute
 
 import cn.enaium.mineconf.core.command.literal
+import cn.enaium.mineconf.core.command.segmentOption
 import cn.enaium.mineconf.core.common.CommonSource
 import cn.enaium.mineconf.core.common.text.Color
 import cn.enaium.mineconf.core.common.text.Text
@@ -32,13 +33,23 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder
 @Suppress("UNCHECKED_CAST")
 fun OptionConf<*>.option(id: LiteralArgumentBuilder<CommonSource>) {
     this as OptionConf<Any>
-    this.options.forEach {
-        id.then(literal(it.toString()).executes { context ->
-            this.value = it
-            context.source.sendFeedback(i18n("command.set.success").text().style {
-                color = Color.GREEN
+    val separator = this.separator
+    if (separator == null) {
+        this.options.forEach {
+            id.then(literal(it.toString()).executes { context ->
+                this.value = it
+                context.source.sendFeedback(i18n("command.set.success").text().style {
+                    color = Color.GREEN
+                })
+                Command.SINGLE_SUCCESS
             })
-            Command.SINGLE_SUCCESS
-        })
+        }
+        return
     }
+    id.then(segmentOption("value", separator, this.options) { context, option ->
+        this.value = option
+        context.source.sendFeedback(i18n("command.set.success").text().style {
+            color = Color.GREEN
+        })
+    })
 }

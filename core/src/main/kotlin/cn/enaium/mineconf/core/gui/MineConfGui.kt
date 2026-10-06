@@ -21,7 +21,6 @@ import cn.enaium.mineconf.core.utility.SystemFontFinder
 import imgui.ImFont
 import imgui.ImFontAtlas
 import imgui.ImFontConfig
-import imgui.ImFontGlyphRangesBuilder
 import imgui.ImGui
 import java.nio.file.Files
 import java.util.*
@@ -50,6 +49,12 @@ object MineConfGui {
      */
     private var font: ImFont? = null
 
+    /**
+     * The context the font was built for, a font is freed with the context and the fonts have to be built
+     * again for the atlas of another one.
+     */
+    private var context = 0L
+
     private var fontSize = 0f
 
     /**
@@ -62,23 +67,12 @@ object MineConfGui {
     fun initFonts() {
         val io = ImGui.getIO()
         val atlas = io.fonts
-        if (font != null && atlas.isBuilt()) {
+        if (font != null && context == ImGui.getCurrentContext().ptr && atlas.isBuilt()) {
             return
         }
+        context = ImGui.getCurrentContext().ptr
 
         fontSize = 16f * MineConfConfig.fontScale.value
-
-        val rangesBuilder = ImFontGlyphRangesBuilder()
-        rangesBuilder.addRanges(atlas.glyphRangesDefault)
-        rangesBuilder.addRanges(atlas.glyphRangesGreek)
-        rangesBuilder.addRanges(atlas.glyphRangesKorean)
-        rangesBuilder.addRanges(atlas.glyphRangesJapanese)
-        rangesBuilder.addRanges(atlas.glyphRangesChineseFull)
-        rangesBuilder.addRanges(atlas.glyphRangesChineseSimplifiedCommon)
-        rangesBuilder.addRanges(atlas.glyphRangesCyrillic)
-        rangesBuilder.addRanges(atlas.glyphRangesThai)
-        rangesBuilder.addRanges(atlas.glyphRangesVietnamese)
-        val glyphRanges = rangesBuilder.buildRanges()
 
         // Do not replace the default font of the context, otherwise every other window would use it too. The
         // wrapper is never null, so the pointer has to be checked.
@@ -86,25 +80,94 @@ object MineConfGui {
             io.fontDefault = atlas.addFontDefault()
         }
 
+        // The glyph ranges are not given to the atlas: the binding releases the array right after the call
+        // while the atlas reads the ranges of a font not before it is built, so what it would read is the
+        // memory the array had, not the ranges. The characters are loaded by preload instead.
         val bundled = try {
             atlas.addFontFromFileTTF(
                 minecraftFont.absolutePath,
                 fontSize,
-                bundledFontConfig,
-                glyphRanges
+                bundledFontConfig
             )
         } catch (e: Throwable) {
             System.err.println("MineConf: unable to load the bundled font: $e")
             null
         }
 
-        val system = addSystemFont(atlas, glyphRanges, bundled != null)
+        val system = addSystemFont(atlas, bundled != null)
 
         font = bundled ?: system
 
-        if (!atlas.build()) {
-            System.err.println("MineConf: unable to build the font atlas")
+        font?.also {
+            val required = requiredText(atlas)
+            val missing = preload(it, required)
+            println(
+                "MineConf: the font atlas holds ${required.length - missing} of ${required.length} " +
+                    "characters, $missing of them are not in the fonts"
+            )
         }
+
+        atlas.build()
+    }
+
+    /**
+     * Every character of the ranges of the atlas, which are the scripts ImGui knows. The ranges are asked
+     * of the atlas, they cannot be passed to a font (see [initFonts]).
+     */
+    private fun requiredText(atlas: ImFontAtlas): String {
+        val required = BitSet()
+        listOf(
+            atlas.glyphRangesDefault,
+            atlas.glyphRangesGreek,
+            atlas.glyphRangesKorean,
+            atlas.glyphRangesJapanese,
+            atlas.glyphRangesChineseFull,
+            atlas.glyphRangesChineseSimplifiedCommon,
+            atlas.glyphRangesCyrillic,
+            atlas.glyphRangesThai,
+            atlas.glyphRangesVietnamese
+        ).forEach { ranges ->
+            // The arrays of the binding are the pairs of a range, they have no terminating zero.
+            for (index in 0 until ranges.size - 1 step 2) {
+                val from = ranges[index].toInt() and 0xFFFF
+                val to = ranges[index + 1].toInt() and 0xFFFF
+                required.set(from, to + 1)
+            }
+        }
+
+        val text = StringBuilder(required.cardinality())
+        for (code in 0 until 0x10000) {
+            if (required.get(code)) {
+                text.append(code.toChar())
+            }
+        }
+        return text.toString()
+    }
+
+    /**
+     * Loads the glyphs of every character of [text] into the atlas by measuring it. The backends of the
+     * binding do not support the texture updates of ImGui 1.92, so the atlas is locked while a frame is
+     * built: a character that is not in the atlas by then is drawn as `?`. Every character has to be
+     * loaded before the first frame, and a font that was given no glyph ranges loads the characters of the
+     * default ranges only.
+     *
+     * Returns how many characters of [text] the fonts cannot render, a character of a font that did not
+     * make it into the atlas keeps the advance of the fallback character.
+     */
+    private fun preload(font: ImFont, text: String): Int {
+        font.calcTextSizeAX(fontSize, Float.MAX_VALUE, 0f, text)
+
+        val fallback = font.fallbackChar.toInt().takeIf { it != 0 } ?: return 0
+        val fallbackAdvance =
+            font.calcTextSizeAX(fontSize, Float.MAX_VALUE, 0f, fallback.toChar().toString())
+
+        var missing = 0
+        for (character in text) {
+            if (font.calcTextSizeAX(fontSize, Float.MAX_VALUE, 0f, character.toString()) == fallbackAdvance) {
+                missing++
+            }
+        }
+        return missing
     }
 
     /**
@@ -126,7 +189,7 @@ object MineConfGui {
      * Merges a font of the system that can render the language of the system, so the bundled font does not
      * have to contain every script. Returns the font of the system when the bundled font is not available.
      */
-    private fun addSystemFont(atlas: ImFontAtlas, glyphRanges: ShortArray, merge: Boolean): ImFont? {
+    private fun addSystemFont(atlas: ImFontAtlas, merge: Boolean): ImFont? {
         val locale = Locale.getDefault()
         val probe = probeText(locale)
 
@@ -138,11 +201,13 @@ object MineConfGui {
                 try {
                     mergeFontConfig.mergeMode = merge
                     mergeFontConfig.fontNo = fontFile.faceIndex
+                    // The system font is the one that carries every character of the ranges and most of
+                    // them are wide, they have no use for subpixel positioning, so the atlas halves.
+                    mergeFontConfig.oversampleH = 1
                     atlas.addFontFromFileTTF(
                         fontFile.file.absolutePath,
                         fontSize,
-                        mergeFontConfig,
-                        glyphRanges
+                        mergeFontConfig
                     )?.also {
                         println(
                             "MineConf: ${if (merge) "merged" else "added"} the system font " +
@@ -164,7 +229,7 @@ object MineConfGui {
      * A text of the language of the system, a font has to contain every character of it, otherwise it cannot
      * render the language. Simplified characters are used for Chinese, so a traditional only font is skipped.
      */
-    private fun probeText(locale: Locale): String {
+    internal fun probeText(locale: Locale): String {
         return when (locale.language) {
             "zh" -> "中发门见"
             "ja" -> "あ漢"
@@ -173,7 +238,7 @@ object MineConfGui {
         }
     }
 
-    private fun getSystemFonts(locale: Locale): List<String> {
+    internal fun getSystemFonts(locale: Locale): List<String> {
         return when (locale.language) {
             "zh" -> listOf(
                 "PingFang SC",

@@ -13,6 +13,9 @@
   "command.get.options": "选项",
   "command.get.enumerations": "枚举",
   "ui.button.confirm": "确认",
+  "ui.lang.follow_game": "跟随游戏",
   "ui.mineconf.button.reset": "重置",
-  "ui.mineconf.text.reset": "确定要重置这个配置吗?"
+  "ui.mineconf.button.remove": "移除",
+  "ui.mineconf.text.reset": "确定要重置这个配置吗?",
+  "ui.mineconf.text.remove": "确定要移除它吗?"
 }

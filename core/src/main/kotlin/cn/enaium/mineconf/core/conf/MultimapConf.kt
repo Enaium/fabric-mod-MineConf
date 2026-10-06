@@ -32,4 +32,11 @@ data class MultimapConf<O, M>(
     @get:JsonIgnore
     val valueConverter: (String) -> M,
     val valueOptions: Collection<M>?
+    ,
+    /**
+     * Separator splitting a key or a value into segments, e.g. `:` for `minecraft:stone`. When set, a
+     * partially typed segment completes the whole option, so `stone` completes to `minecraft:stone`. Null
+     * keeps the options as plain literals.
+     */
+    val separator: Char? = null
 ) : Conf<Map<O, Collection<M>>>(id, name, description, defaultValue, widget)

@@ -17,7 +17,9 @@
 package cn.enaium.mineconf.core.gui.widget
 
 import cn.enaium.mineconf.core.conf.MultimapConf
+import cn.enaium.mineconf.core.gui.render.matchesSearch
 import cn.enaium.mineconf.core.utility.ImRemember
+import cn.enaium.mineconf.core.utility.i18n
 import imgui.ImGui
 import imgui.ImVec2
 import imgui.flag.ImGuiChildFlags
@@ -45,17 +47,20 @@ fun MultimapConf<*, *>.multimap(id: String) {
         ImGui.setNextItemWidth(-Float.MIN_VALUE)
         if (ImGui.beginListBox("${id}_key_list")) {
             this.value.keys.forEachIndexed { index, item ->
-                if (ImGui.selectable("${item}${id}_box_item", item == currentKey)) {
+                var remove = false
+                if (valueRow(
+                        "${id}_${index}_key", this, item, ImGui.getTextLineHeight(), item == currentKey, popup = {
+                        remove = ImGui.menuItem(i18n("ui.mineconf.button.remove"))
+                    })
+                ) {
                     currentKey = item
                 }
-                if (ImGui.beginPopupContextItem("${id}_${index}_popup")) {
-                    if (ImGui.menuItem("Remove")) {
-                        this.value = this.value.filter { it.key != currentKey }
+                removePopup("${id}_${index}_key_remove", remove) {
+                    this.value = this.value.filterKeys { it != item }
+                    if (currentKey == item) {
                         currentKey = null
                     }
-                    ImGui.endPopup()
                 }
-
                 ImGui.separator()
             }
             ImGui.endListBox()
@@ -81,8 +86,8 @@ fun MultimapConf<*, *>.multimap(id: String) {
                     ImGuiChildFlags.AutoResizeY or ImGuiChildFlags.AlwaysAutoResize
                 )
             ) {
-                this.keyOptions?.filter { it.toString().contains(input.get()) }?.forEach {
-                    if (ImGui.selectable("${it}${id}")) {
+                this.keyOptions?.filter { matchesSearch(it, input.get()) }?.forEach {
+                    if (valueRow("${it}${id}", this, it, ImGui.getTextLineHeight())) {
                         this.value = this.value + mapOf(keyConverter(it.toString()) to emptyList())
                         ImGui.closeCurrentPopup()
                     }
@@ -104,14 +109,20 @@ fun MultimapConf<*, *>.multimap(id: String) {
         ImGui.setNextItemWidth(-Float.MIN_VALUE)
         if (ImGui.beginListBox("${id}_value_list")) {
             this.value[currentKey]?.forEachIndexed { index, item ->
-                if (ImGui.selectable("${item}${id}_box_item")) {
-                }
-                if (ImGui.beginPopupContextItem("${id}_${index}_popup")) {
-                    if (ImGui.menuItem("Remove")) {
-                        this.value =
-                            ((this.value.filter { it.key != currentKey } + mapOf(currentKey to this.value[currentKey]?.filterIndexed { filterIndex, _ -> filterIndex != index })) as Map<Any, Collection<Any>>)
+                var remove = false
+                valueRow(
+                    "${id}_${index}_value", this, item, ImGui.getTextLineHeight(), popup = {
+                        remove = ImGui.menuItem(i18n("ui.mineconf.button.remove"))
                     }
-                    ImGui.endPopup()
+                )
+                removePopup("${id}_${index}_value_remove", remove) {
+                    this.value = this.value.mapValues { (key, values) ->
+                        if (key == currentKey) {
+                            values.filterIndexed { filterIndex, _ -> filterIndex != index }
+                        } else {
+                            values
+                        }
+                    }
                 }
                 ImGui.separator()
             }
@@ -141,8 +152,8 @@ fun MultimapConf<*, *>.multimap(id: String) {
                     ImGuiChildFlags.AutoResizeY or ImGuiChildFlags.AlwaysAutoResize
                 )
             ) {
-                this.valueOptions?.filter { it.toString().contains(input.get()) }?.forEach {
-                    if (ImGui.selectable(it.toString())) {
+                this.valueOptions?.filter { matchesSearch(it, input.get()) }?.forEach {
+                    if (valueRow(it.toString(), this, it, ImGui.getTextLineHeight())) {
                         this.value =
                             ((this.value.filter { it.key != currentKey } + mapOf(
                                 currentKey to (this.value[currentKey] ?: emptyList()) + valueConverter(it.toString())

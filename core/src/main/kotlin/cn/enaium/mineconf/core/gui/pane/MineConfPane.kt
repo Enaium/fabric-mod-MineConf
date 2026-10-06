@@ -18,6 +18,8 @@ package cn.enaium.mineconf.core.gui.pane
 
 import cn.enaium.mineconf.core.MineConf
 import cn.enaium.mineconf.core.conf.*
+import cn.enaium.mineconf.core.gui.render.confDescription
+import cn.enaium.mineconf.core.gui.render.confName
 import cn.enaium.mineconf.core.gui.widget.*
 import cn.enaium.mineconf.core.utility.i18n
 import imgui.ImGui
@@ -57,10 +59,10 @@ object MineConfPane {
     }
 
     fun name(conf: Conf<*>) {
-        ImGui.selectable(conf.name, false, ImGuiSelectableFlags.AllowOverlap, ImVec2(0f, 0f))
+        ImGui.selectable(confName(conf), false, ImGuiSelectableFlags.AllowOverlap, ImVec2(0f, 0f))
         if (ImGui.isItemHovered()) {
             ImGui.beginTooltip()
-            ImGui.text(conf.description)
+            ImGui.text(confDescription(conf))
             ImGui.endTooltip()
         }
     }

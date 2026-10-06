@@ -319,9 +319,19 @@ object ConfBuilder {
 
         inner class OptionBuilder<T> {
             private lateinit var options: Collection<T>
+            private var separator: Char? = null
 
             fun options(options: Collection<T>): OptionBuilder<T> {
                 this.options = options
+                return this
+            }
+
+            /**
+             * Splits every option at [separator] into segments while completing, like vanilla does for
+             * `minecraft:stone`, so typing only `stone` completes the whole option.
+             */
+            fun separator(separator: Char): OptionBuilder<T> {
+                this.separator = separator
                 return this
             }
 
@@ -332,7 +342,8 @@ object ConfBuilder {
                     description,
                     defaultValue,
                     widget,
-                    options
+                    options,
+                    separator
                 ) as OptionConf<T>
             }
         }
@@ -368,6 +379,7 @@ object ConfBuilder {
         inner class CollectionBuilder<T> {
             private var options: Collection<T>? = null
             private var converter: (String) -> T = { it as T }
+            private var separator: Char? = null
 
             fun options(options: Collection<T>): CollectionBuilder<T> {
                 this.options = options
@@ -379,6 +391,15 @@ object ConfBuilder {
                 return this
             }
 
+            /**
+             * Splits every option at [separator] into segments while completing, like vanilla does for
+             * `minecraft:stone`, so typing only `stone` completes the whole option.
+             */
+            fun separator(separator: Char): CollectionBuilder<T> {
+                this.separator = separator
+                return this
+            }
+
             fun build(defaultValue: Collection<T>): CollectionConf<T> {
                 return CollectionConf(
                     id,
@@ -387,7 +408,8 @@ object ConfBuilder {
                     defaultValue,
                     widget,
                     converter,
-                    options
+                    options,
+                    separator
                 )
             }
         }
@@ -401,6 +423,7 @@ object ConfBuilder {
             private var keyConverter: (String) -> O = { it as O }
             private var valueOptions: Collection<M>? = null
             private var valueConverter: (String) -> M = { it as M }
+            private var separator: Char? = null
 
             fun keyOptions(options: Collection<O>): MultimapBuilder<O, M> {
                 this.keyOptions = options
@@ -412,13 +435,22 @@ object ConfBuilder {
                 return this
             }
 
-            fun valueOptions(options: Collection<O>): MultimapBuilder<O, M> {
-                this.keyOptions = options
+            fun valueOptions(options: Collection<M>): MultimapBuilder<O, M> {
+                this.valueOptions = options
                 return this
             }
 
             fun valueConverter(valueConverter: (String) -> M): MultimapBuilder<O, M> {
                 this.valueConverter = valueConverter
+                return this
+            }
+
+            /**
+             * Splits every key and value at [separator] into segments while completing, like vanilla does
+             * for `minecraft:stone`, so typing only `stone` completes the whole option.
+             */
+            fun separator(separator: Char): MultimapBuilder<O, M> {
+                this.separator = separator
                 return this
             }
 
@@ -432,7 +464,8 @@ object ConfBuilder {
                     keyConverter,
                     keyOptions,
                     valueConverter,
-                    valueOptions
+                    valueOptions,
+                    separator
                 )
             }
         }

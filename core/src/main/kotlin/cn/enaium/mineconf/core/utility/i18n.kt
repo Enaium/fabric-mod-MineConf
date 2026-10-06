@@ -22,21 +22,63 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 import com.fasterxml.jackson.module.kotlin.readValue
 import java.util.*
 
-fun i18n(key: String): String {
-    val lang: String = MineConfConfig.lang.value.name.lowercase(Locale.getDefault())
-    try {
-        var url = object {}::class.java.getResource("/lang/$lang.json")
-        if (url == null) {
-            url = object {}::class.java.getResource("/lang/en_us.json")
-        }
+/**
+ * The language the game itself is shown in. Only a game module can answer it, so MineConf can follow the
+ * language of the game without knowing the game.
+ */
+fun interface GameLanguageProvider {
+    /** The code of the language of the game, e.g. `zh_cn`, or null when the game has not loaded one. */
+    fun language(): String?
+}
 
-        if (url == null) {
-            return key
-        }
+object GameLanguage {
+    @Volatile
+    private var provider: GameLanguageProvider? = null
 
-        val text = url.readText()
-        return ObjectMapper().readValue<ObjectNode>(text).get(key).asText()
-    } catch (_: Throwable) {
+    /** The game module registers its provider once, the language of the game is asked through it. */
+    fun register(provider: GameLanguageProvider) {
+        this.provider = provider
     }
-    return key
+
+    /** The code of the language of the game, or null when no game module registered one. */
+    fun language(): String? {
+        return provider?.language()
+    }
+}
+
+/**
+ * The language MineConf writes its own text in: the one that is set, and when it is set to follow the
+ * game, the language of the game. Every other language of the game, and a game that has none, is shown
+ * in English, the language every translation of MineConf has.
+ */
+private fun mineConfLanguage(): String {
+    val lang = MineConfConfig.lang.value
+    if (lang != MineConfConfig.Lang.FOLLOW_GAME) {
+        return lang.name.lowercase(Locale.getDefault())
+    }
+
+    val game = GameLanguage.language()?.lowercase(Locale.getDefault()) ?: return "en_us"
+    return if (game.startsWith("zh")) "zh_cn" else "en_us"
+}
+
+fun i18n(key: String): String {
+    val text = translation(key)
+    return text ?: key
+}
+
+/**
+ * The text of [key] in the language MineConf is shown in, with the text of the English files as the
+ * fallback, or null when neither of them translates it.
+ */
+fun translation(key: String): String? {
+    return translate(mineConfLanguage(), key) ?: translate("en_us", key)
+}
+
+private fun translate(lang: String, key: String): String? {
+    try {
+        val url = object {}::class.java.getResource("/lang/$lang.json") ?: return null
+        return ObjectMapper().readValue<ObjectNode>(url.readText()).get(key)?.asText()
+    } catch (_: Throwable) {
+        return null
+    }
 }

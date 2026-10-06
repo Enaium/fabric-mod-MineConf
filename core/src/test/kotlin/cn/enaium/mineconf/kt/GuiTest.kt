@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test
 class GuiTest {
     @Test
     fun mineConf() {
-        System.setProperty("user.dir", "run")
+        System.setProperty("user.dir", java.nio.file.Paths.get("run").toAbsolutePath().toString())
 
         launch(object : Application() {
             override fun initImGui(config: Configuration) {

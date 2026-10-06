@@ -24,5 +24,11 @@ class OptionConf<T>(
     description: String,
     value: T,
     widget: Widget?,
-    val options: Collection<T>
+    val options: Collection<T>,
+    /**
+     * Separator splitting an option into segments, e.g. `:` for `minecraft:stone`. When set, a partially
+     * typed segment completes the whole option, so `stone` completes to `minecraft:stone`. Null keeps the
+     * options as plain literals.
+     */
+    val separator: Char? = null
 ) : Conf<T>(id, name, description, value, widget)

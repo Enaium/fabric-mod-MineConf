@@ -17,7 +17,9 @@
 package cn.enaium.mineconf.core.gui.widget
 
 import cn.enaium.mineconf.core.conf.CollectionConf
+import cn.enaium.mineconf.core.gui.render.matchesSearch
 import cn.enaium.mineconf.core.utility.ImRemember
+import cn.enaium.mineconf.core.utility.i18n
 import imgui.ImGui
 import imgui.ImVec2
 import imgui.flag.ImGuiChildFlags
@@ -32,16 +34,16 @@ fun CollectionConf<*>.collection(id: String) {
     ImGui.setNextItemWidth(-Float.MIN_VALUE)
     if (ImGui.beginListBox("${id}_list")) {
         this.value.forEachIndexed { index, item ->
-            if (ImGui.selectable("${item}${id}_box_item")) {
+            var remove = false
+            valueRow(
+                "${id}_${index}_item", this, item, ImGui.getTextLineHeight(), popup = {
+                    remove = ImGui.menuItem(i18n("ui.mineconf.button.remove"))
+                }
+            )
+            removePopup("${id}_${index}_remove", remove) {
+                this.value = this.value.filterIndexed { filterIndex, _ -> filterIndex != index }
             }
             ImGui.separator()
-
-            if (ImGui.beginPopupContextItem("${id}_${index}_popup")) {
-                if (ImGui.menuItem("Remove")) {
-                    this.value = this.value.filterIndexed { filterIndex, _ -> filterIndex != index }
-                }
-                ImGui.endPopup()
-            }
         }
         ImGui.endListBox()
     }
@@ -53,7 +55,7 @@ fun CollectionConf<*>.collection(id: String) {
         ImGui.setNextItemWidth(ImGui.getContentRegionAvail().x - ImGui.calcTextSize("Add").x * 1.5f)
         ImGui.inputTextWithHint("${id}_search", "", input)
         ImGui.sameLine()
-        if (ImGui.button("Add $id")) {
+            if (ImGui.button("Add $id")) {
             if (this.options?.contains(input.get()) != false) {
                 this.value += converter(input.get())
             }
@@ -66,8 +68,8 @@ fun CollectionConf<*>.collection(id: String) {
                 ImGuiChildFlags.AutoResizeY or ImGuiChildFlags.AlwaysAutoResize
             )
         ) {
-            this.options?.filter { it.toString().contains(input.get()) }?.forEach {
-                if (ImGui.selectable(it.toString())) {
+            this.options?.filter { matchesSearch(it, input.get()) }?.forEach {
+                if (valueRow(it.toString(), this, it, ImGui.getTextLineHeight())) {
                     this.value += converter(it.toString())
                     ImGui.closeCurrentPopup()
                 }

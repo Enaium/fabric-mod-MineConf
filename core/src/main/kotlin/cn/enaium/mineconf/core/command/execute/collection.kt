@@ -18,6 +18,7 @@ package cn.enaium.mineconf.core.command.execute
 
 import cn.enaium.mineconf.core.command.argument
 import cn.enaium.mineconf.core.command.literal
+import cn.enaium.mineconf.core.command.segmentOption
 import cn.enaium.mineconf.core.common.CommonSource
 import cn.enaium.mineconf.core.common.text.Color
 import cn.enaium.mineconf.core.conf.CollectionConf
@@ -33,15 +34,8 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder
 @Suppress("UNCHECKED_CAST")
 fun CollectionConf<*>.append(id: LiteralArgumentBuilder<CommonSource>) {
     this as CollectionConf<Any>
-    this.options?.forEach {
-        id.then(literal(it.toString()).executes { context ->
-            this.value += it
-            context.source.sendFeedback(i18n("command.append.success").text().style {
-                color = Color.GREEN
-            })
-            Command.SINGLE_SUCCESS
-        })
-    } ?: run {
+    val options = this.options
+    if (options == null) {
         id.then(argument<String>("value", StringArgumentType.string()).executes { context ->
             this.value += this.converter(StringArgumentType.getString(context, "value"))
             context.source.sendFeedback(i18n("command.append.success").text().style {
@@ -49,24 +43,51 @@ fun CollectionConf<*>.append(id: LiteralArgumentBuilder<CommonSource>) {
             })
             Command.SINGLE_SUCCESS
         })
+        return
     }
+    val separator = this.separator
+    if (separator == null) {
+        options.forEach {
+            id.then(literal(it.toString()).executes { context ->
+                this.value += it
+                context.source.sendFeedback(i18n("command.append.success").text().style {
+                    color = Color.GREEN
+                })
+                Command.SINGLE_SUCCESS
+            })
+        }
+        return
+    }
+    id.then(segmentOption("value", separator, options) { context, option ->
+        this.value += option
+        context.source.sendFeedback(i18n("command.append.success").text().style {
+            color = Color.GREEN
+        })
+    })
 }
 
 @Suppress("UNCHECKED_CAST")
 fun CollectionConf<*>.remove(id: LiteralArgumentBuilder<CommonSource>) {
     this as CollectionConf<Any>
-    this.options?.forEach {
-        id.then(literal(it.toString()).executes { context ->
-            this.value -= it
-            context.source.sendFeedback(i18n("command.remove.success").text().style {
-                color = Color.GREEN
-            })
-            Command.SINGLE_SUCCESS
-        })
-    } ?: run {
+    val options = this.options
+    if (options == null) {
         id.then(argument<String>("value", StringArgumentType.string()).executes { context ->
             this.value -= this.converter(StringArgumentType.getString(context, "value"))
             Command.SINGLE_SUCCESS
         })
+        return
     }
+    val separator = this.separator
+    if (separator == null) {
+        options.forEach {
+            id.then(literal(it.toString()).executes { context ->
+                this.value -= it
+                Command.SINGLE_SUCCESS
+            })
+        }
+        return
+    }
+    id.then(segmentOption("value", separator, options) { _, option ->
+        this.value -= option
+    })
 }

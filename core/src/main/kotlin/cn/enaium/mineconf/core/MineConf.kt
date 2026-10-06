@@ -16,6 +16,7 @@
 package cn.enaium.mineconf.core
 
 import cn.enaium.mineconf.core.conf.Conf
+import cn.enaium.mineconf.core.gui.render.ScreenExtension
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.core.type.TypeReference
 import com.fasterxml.jackson.databind.DeserializationFeature
@@ -40,7 +41,18 @@ class MineConf(
      */
     private val instance: Any
 ) {
-    private val confMap: MutableMap<String, Conf<*>> = HashMap()
+    /**
+     * The screen extensions of this conf. Only the screen of this conf uses them, so an extension can
+     * draw whatever the values of its own mod look like without checking whose screen it is on.
+     * Attached by the loader from [MineConfService.extensions], never by hand.
+     */
+    internal var extensions: Collection<ScreenExtension> = emptyList()
+
+    /**
+     * The confs in the order they are declared in [instance], so a screen lists them the way they are
+     * written instead of in hash order. Updating keeps the order, an already known id is not moved.
+     */
+    private val confMap: MutableMap<String, Conf<*>> = LinkedHashMap()
 
     /**
      * Current values of the confs, keyed by the conf id. Kept here, so a conf keeps its value when the

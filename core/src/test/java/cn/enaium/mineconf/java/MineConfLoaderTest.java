@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 public class MineConfLoaderTest {
     @Test
     public void loader() {
-        System.setProperty("user.dir", "run");
+        System.setProperty("user.dir", java.nio.file.Paths.get("run").toAbsolutePath().toString());
         MineConfLoader.load();
     }
 }

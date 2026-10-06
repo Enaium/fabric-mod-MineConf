@@ -29,4 +29,11 @@ data class CollectionConf<T>(
     @get:JsonIgnore
     val converter: (String) -> T,
     val options: Collection<T>?
+    ,
+    /**
+     * Separator splitting an option into segments, e.g. `:` for `minecraft:stone`. When set, a partially
+     * typed segment completes the whole option, so `stone` completes to `minecraft:stone`. Null keeps the
+     * options as plain literals.
+     */
+    val separator: Char? = null
 ) : Conf<Collection<T>>(id, name, description, defaultValue, widget)

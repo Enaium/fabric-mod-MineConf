@@ -17,6 +17,7 @@
 package cn.enaium.mineconf.core.gui.widget
 
 import cn.enaium.mineconf.core.conf.OptionConf
+import cn.enaium.mineconf.core.gui.render.displayName
 import imgui.ImGui
 
 /**
@@ -26,9 +27,10 @@ import imgui.ImGui
 fun OptionConf<*>.option(id: String) {
     this as OptionConf<Any>
     ImGui.setNextItemWidth(-Float.MIN_VALUE)
-    if (ImGui.beginCombo(id, this.value.toString())) {
+    // A combo only takes its preview as text, so the name the game gives the value is used here.
+    if (ImGui.beginCombo(id, displayName(this.value))) {
         this.options.forEach { option ->
-            if (ImGui.selectable(option.toString())) {
+            if (valueRow(option.toString(), this, option, ImGui.getTextLineHeight())) {
                 this.value = option
             }
         }

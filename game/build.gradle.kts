@@ -9,7 +9,7 @@ fmg {
     common.set(project(":core"))
 }
 
-val fabricImGui = libs.versions.fabricImGui.get()
+val imguiVersion = libs.versions.fabricImGui.get()
 
 subprojects {
     apply(plugin = "mod-publish")
@@ -28,12 +28,16 @@ subprojects {
     val disableObfuscation = properties.getOrDefault("fabric.loom.disableObfuscation", false).toString().toBoolean()
 
     val minecraftVersion = properties["minecraft.version"]
-    val imgui = "$minecraftVersion-${fabricImGui}"
 
     if (VersionNumber.parse(minecraftVersion.toString()) > VersionNumber.parse("1.7.10")) {
+        // A patch of Minecraft needs no imgui build of its own, so the version it follows is overridable.
+        // The version names the build it is, a dynamic one would end up in the POM, which Maven Central
+        // rejects.
+        val imguiMinecraftVersion =
+            properties.getOrDefault("fabric.gui.imgui.minecraft.version", minecraftVersion).toString()
         dependencies.add(
             if (disableObfuscation) "implementation" else "modImplementation",
-            "cn.enaium:fabric-gui-imgui:${imgui}"
+            "cn.enaium:fabric-gui-imgui:${imguiMinecraftVersion}-${imguiVersion}"
         )
     }
 

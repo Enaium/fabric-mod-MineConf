@@ -14,19 +14,22 @@
  * limitations under the License.
  */
 
-package cn.enaium.mineconf
+package cn.enaium.mineconf.mixin;
 
-import cn.enaium.fabric.imgui.DefaultImGui
-import cn.enaium.mineconf.core.gui.MineConfGui
-import imgui.ImGuiIO
+import net.minecraft.util.Language;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Invoker;
 
 /**
+ * The language of the game is reached through a package private accessor, and a value is listed with
+ * the name the game gives it.
+ *
  * @author Enaium
  */
-class MineConfImGui : DefaultImGui(null) {
-    override fun configure(data: ImGuiIO) {
-        super.configure(data)
-        MineConfGui.initFonts()
-        MineConfGui.initStyle()
+@Mixin(Language.class)
+public interface LanguageAccessor {
+    @Invoker("getInstance")
+    static Language mineconfGetInstance() {
+        throw new AssertionError();
     }
 }

@@ -63,7 +63,12 @@ open class Conf<T>(
     private var local: T? = null
 
     var value: T
-        get() = owner?.confValue(id) as T? ?: local ?: defaultValue
+        get() {
+            // A conf that a mod replaced with a copy in its config object has no owner any more, it is
+            // found again through the loader so the value the registry keeps is not lost.
+            val mineConf = owner ?: MineConfLoader.holder(this)?.also { bind(it) }
+            return mineConf?.confValue(id) as T? ?: local ?: defaultValue
+        }
         set(value) {
             val owner = owner ?: MineConfLoader.getMineConf(this).also { this.owner = it }
             if (owner == null) {

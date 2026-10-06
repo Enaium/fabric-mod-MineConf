@@ -15,9 +15,24 @@
  */
 package cn.enaium.mineconf.core
 
+import cn.enaium.mineconf.core.gui.render.ScreenExtension
+
 /**
  * @author Enaium
  */
 interface MineConfService {
     fun conf(): MineConf
+
+    /**
+     * The screen extensions of this mod. They are only used by the screen of this mod, so an extension
+     * can draw whatever the values of its own mod look like without checking whose screen it is on,
+     * and it never sees the values of another mod. Attached while the service is loaded.
+     *
+     * Most extensions are a matcher of [cn.enaium.mineconf.core.gui.render.IdExtension] or
+     * [cn.enaium.mineconf.core.gui.render.TypeExtension] around one of the renderers of the presets,
+     * `IdExtension(listOf("axe"), itemRender())`, or `where` on a preset for a matcher of your own.
+     */
+    fun extensions(): Collection<ScreenExtension> {
+        return emptyList()
+    }
 }

@@ -17,6 +17,7 @@
 package cn.enaium.mineconf.core.config
 
 import cn.enaium.mineconf.core.ConfBuilder
+import cn.enaium.mineconf.core.utility.i18n
 
 /**
  * @author Enaium
@@ -37,14 +38,27 @@ internal object MineConfConfig {
             .description("Language for MineConf")
             .enumeration<Lang>()
             .type(Lang::class.java)
-            .build(Lang.EN_US)
+            .build(Lang.FOLLOW_GAME)
 
-    enum class Lang(val title: String) {
-        EN_US("English"),
-        ZH_CN("中文");
+    enum class Lang {
+        /**
+         * The language of the game is followed, and English is used when the game has another language
+         * than the ones MineConf is translated in.
+         */
+        FOLLOW_GAME,
+        EN_US,
+        ZH_CN;
 
+        /**
+         * The names of the languages are written in their own language, the one that follows the game is
+         * written in the language MineConf is shown in.
+         */
         override fun toString(): String {
-            return title
+            return when (this) {
+                FOLLOW_GAME -> i18n("ui.lang.follow_game")
+                EN_US -> "English"
+                ZH_CN -> "中文"
+            }
         }
     }
 

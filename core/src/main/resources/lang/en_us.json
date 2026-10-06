@@ -13,6 +13,9 @@
   "command.get.options": "Options",
   "command.get.enumerations": "Enumerations",
   "ui.button.confirm": "Confirm",
+  "ui.lang.follow_game": "Follow the game",
   "ui.mineconf.button.reset": "Reset",
-  "ui.mineconf.text.reset": "Are you sure you want to reset the config?"
+  "ui.mineconf.button.remove": "Remove",
+  "ui.mineconf.text.reset": "Are you sure you want to reset the config?",
+  "ui.mineconf.text.remove": "Are you sure you want to remove it?"
 }

@@ -17,6 +17,7 @@
 package cn.enaium.mineconf.core.gui.widget
 
 import cn.enaium.mineconf.core.conf.EnumConf
+import cn.enaium.mineconf.core.gui.render.displayName
 import imgui.ImGui
 
 /**
@@ -26,9 +27,10 @@ import imgui.ImGui
 fun EnumConf<*>.enum(id: String) {
     this as EnumConf<Enum<*>>
     ImGui.setNextItemWidth(-Float.MIN_VALUE)
-    if (ImGui.beginCombo(id, this.value.toString())) {
+    // A combo only takes its preview as text, so the name the game gives the value is used here.
+    if (ImGui.beginCombo(id, displayName(this.value))) {
         this.type.enumConstants.forEach {
-            if (ImGui.selectable(it.toString())) {
+            if (valueRow(it.toString(), this, it, ImGui.getTextLineHeight())) {
                 this.value = it
             }
         }

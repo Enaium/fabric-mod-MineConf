@@ -192,6 +192,71 @@ val collectionConfig = ConfBuilder.create()
     .build(mutableListOf("Item 1"))
 ```
 
+### Segmented Options
+
+Options, collection elements and multimap keys/values can be split into segments with a separator, the
+way vanilla completes `minecraft:stone`. The leading segment is completed first, and a partially typed
+segment completes the whole option:
+
+```kotlin
+val blockConfig = ConfBuilder.create()
+    .id("block_config")
+    .name("Block Config")
+    .description("Select a block")
+    .option<String>()
+    .options(listOf("minecraft:stone", "minecraft:dirt", "my_mod:granite"))
+    .separator(':')
+    .build("minecraft:stone")
+```
+
+Typing `/mineconf set <mod_id> block_config mine` offers every `minecraft:` option and `/mineconf set
+<mod_id> block_config gran` offers `my_mod:granite`. A value written without a namespace is the value of
+the default namespace, the way the game reads an identifier, so `stone` sets `minecraft:stone` even
+though the path alone starts the paths of others. Otherwise a value runs partially typed as long as it
+names a single option, so `gran` sets `my_mod:granite`, and an input naming several options, like `s`
+here, is rejected so a value is never written by accident. Without `separator` the options stay plain
+literals, which are completed from the start of the value only.
+
+### Screen Extensions
+
+A row of a screen shows a value the way the extensions of that mod draw it. An extension says which
+configs of the mod it handles and what is drawn in their rows, and it only ever sees the confs of the mod
+it belongs to, so it never has to check whose screen it is on:
+
+```kotlin
+class MineConfServiceImpl : MineConfService {
+    override fun conf(): MineConf {
+        return MineConf("example", "Example", ExampleConfig)
+    }
+
+    /** The lists hold block ids, so they are drawn with the icon of the game next to its name. */
+    override fun extensions(): Collection<ScreenExtension> {
+        return listOf(
+            IdExtension(listOf("blocks"), itemRender()),
+            TypeExtension(listOf(EnumConf::class.java), nameRender())
+        )
+    }
+}
+```
+
+`itemRender()` draws the icon of the game next to the name it gives the value, `blockRender()` asks the
+block atlas only, `iconRender("item", "block")` tries the forms in order and `nameRender()` draws the
+name alone. A renderer returns false for a value it does not know, and then the next extension, or the
+plain text of the value, takes over. An extension that matches its confs in another way is one itself:
+
+```kotlin
+override fun extensions(): Collection<ScreenExtension> {
+    return listOf(itemRender().where { it is CollectionConf<*> })
+}
+```
+
+The names and the icons of the game are resolved through `Names` and `Sprites`, so the presets above
+work in every game version. A mod whose values are named by its own language file registers the keys:
+
+```kotlin
+Names.registerKeys { value -> (value as? Difficulty)?.let { "example.difficulty.${it.name.lowercase()}" } }
+```
+
 ## 🎮 Command-Line Interface
 
 MineConf provides a complete command-line interface for viewing and modifying configurations:

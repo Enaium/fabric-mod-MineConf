@@ -22,6 +22,8 @@ import cn.enaium.mineconf.core.common.CommonSource
 import cn.enaium.mineconf.core.common.text.Color
 import cn.enaium.mineconf.core.common.text.HoverEvent
 import cn.enaium.mineconf.core.common.text.Text
+import cn.enaium.mineconf.core.gui.render.confDescription
+import cn.enaium.mineconf.core.gui.render.confName
 import cn.enaium.mineconf.core.conf.*
 import cn.enaium.mineconf.core.utility.i18n
 import cn.enaium.mineconf.core.utility.text
@@ -42,11 +44,11 @@ fun get(): LiteralArgumentBuilder<CommonSource> {
                     .append(conf.id.text().style { color = Color.GREEN }))
                 it.source.sendFeedback(
                     "${i18n("command.get.name")}: ".text().style { color = Color.YELLOW; bold = true }
-                        .append(conf.name.text().style { color = Color.GREEN })
+                        .append(confName(conf).text().style { color = Color.GREEN })
                 )
                 it.source.sendFeedback("${i18n("command.get.description")}: ".text().style {
                     color = Color.YELLOW; bold = true
-                }.append(conf.description.text().style { color = Color.GREEN }))
+                }.append(confDescription(conf).text().style { color = Color.GREEN }))
                 it.source.sendFeedback("----------------------------------------".text())
                 Command.SINGLE_SUCCESS
             }.then(literal("value").executes { context ->

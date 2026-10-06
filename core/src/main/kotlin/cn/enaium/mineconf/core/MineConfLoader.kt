@@ -38,6 +38,7 @@ object MineConfLoader {
     fun load() {
         for (mineConfService in ServiceLoader.load(MineConfService::class.java)) {
             val conf = mineConfService.conf()
+            conf.extensions = mineConfService.extensions()
             val path = path(conf.name)
             if (Files.exists(path)) {
                 try {
@@ -74,6 +75,21 @@ object MineConfLoader {
     fun getMineConf(any: Conf<*>): MineConf? {
         MINE_CONF.forEach { (_, mineConf) ->
             if (mineConf.getConf().containsKey(any.id)) {
+                return mineConf
+            }
+        }
+        return null
+    }
+
+    /**
+     * The [MineConf] whose config object currently holds [conf], found by identity, so a conf of another
+     * mod that happens to have the same id is never used. A conf that a mod replaced with a copy in its
+     * config object is found again, so the value the registry keeps stays reachable through the copy.
+     */
+    @JvmStatic
+    fun holder(conf: Conf<*>): MineConf? {
+        MINE_CONF.forEach { (_, mineConf) ->
+            if (mineConf.getConf().values.any { it === conf }) {
                 return mineConf
             }
         }
