@@ -37,7 +37,9 @@ subprojects {
             properties.getOrDefault("fabric.gui.imgui.minecraft.version", minecraftVersion).toString()
         dependencies.add(
             if (disableObfuscation) "implementation" else "modImplementation",
-            "cn.enaium:fabric-gui-imgui:${imguiMinecraftVersion}-${imguiVersion}"
+            // The game builds are published under the `mc` classifier, the core of the api is the one of
+            // the same artifact without it.
+            "cn.enaium:fabric-gui-imgui:${imguiMinecraftVersion}-${imguiVersion}:mc"
         )
     }
 

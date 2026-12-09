@@ -1,6 +1,7 @@
 package cn.enaium.mineconf.kt
 
 import cn.enaium.mineconf.core.ConfBuilder
+import kotlin.UninitializedPropertyAccessException
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import java.util.*
@@ -138,8 +139,9 @@ class BuilderTest {
 
     @Test
     fun requires() {
+        // the id of a conf is required, a lateinit property that was never set is read
         Assertions.assertThrows(
-            NullPointerException::class.java
+            UninitializedPropertyAccessException::class.java
         ) { ConfBuilder.create().literal<String>().build("") }
     }
 }

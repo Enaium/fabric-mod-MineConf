@@ -23,7 +23,9 @@ import imgui.ImGui
 import imgui.app.Application
 import imgui.app.Application.launch
 import imgui.app.Configuration
+import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.Test
+import org.lwjgl.glfw.GLFW
 
 /**
  * @author Enaium
@@ -31,6 +33,11 @@ import org.junit.jupiter.api.Test
 class GuiTest {
     @Test
     fun mineConf() {
+        // a window needs a display, the test is skipped where the jvm has none, a build server for example
+        Assumptions.assumeTrue(GLFW.glfwInit(), "glfw could not be initialized")
+        Assumptions.assumeTrue(GLFW.glfwGetPrimaryMonitor() != 0L, "the jvm has no display")
+        GLFW.glfwTerminate()
+
         System.setProperty("user.dir", java.nio.file.Paths.get("run").toAbsolutePath().toString())
 
         launch(object : Application() {

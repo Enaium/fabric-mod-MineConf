@@ -3,8 +3,8 @@ kotlin = "2.4.0"
 fabricKotlin = "1.13.12+kotlin.2.4.0"
 publish = "1.1.0"
 fmg = "0.0.8"
-loom = "1.18-SNAPSHOT"
-fabricImGui = "1.2.0+imgui.1.92.7.1"
+loom = "1.19-SNAPSHOT"
+fabricImGui = "1.3.0+imgui.1.92.7.1"
 legacyLooming = "1.16-SNAPSHOT"
 jackson = "2.21.1"
 imgui = "1.92.7.1"
@@ -26,6 +26,7 @@ imgui-java-natives-linux = { module = "io.github.spair:imgui-java-natives-linux"
 imgui-java-natives-macos = { module = "io.github.spair:imgui-java-natives-macos", version.ref = "imgui" }
 imgui-java-app = { module = "io.github.spair:imgui-java-app", version.ref = "imgui" }
 brigadier = { module = "com.mojang:brigadier", version.ref = "brigadier" }
+fabric-gui-imgui-api = { module = "cn.enaium:fabric-gui-imgui-api", version.ref = "fabricImGui" }
 
 [plugins]
 kotlin = { id = "org.jetbrains.kotlin.jvm" }

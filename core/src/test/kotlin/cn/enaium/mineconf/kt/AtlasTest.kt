@@ -17,7 +17,8 @@
 package cn.enaium.mineconf.kt
 
 import cn.enaium.mineconf.core.gui.MineConfGui
-import cn.enaium.mineconf.core.utility.SystemFontFinder
+import cn.enaium.fabric.imgui.font.SystemFonts
+import cn.enaium.fabric.imgui.font.ImGuiFonts
 import imgui.ImGui
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -39,15 +40,15 @@ class AtlasTest {
      * then can the atlas hold the text.
      */
     private fun hasSystemFont(locale: Locale, text: String): Boolean {
-        return MineConfGui.getSystemFonts(locale).any { name ->
-            SystemFontFinder.findFontFiles(name).any { SystemFontFinder.supports(it, text) }
+        return ImGuiFonts.systemFontNames(locale).any { name ->
+            SystemFonts.findFontFiles(name).any { SystemFonts.supports(it, text) }
         }
     }
 
     @Test
     fun everyCharacterIsLoadedBeforeTheFirstFrame() {
         val locale = Locale.getDefault()
-        val probe = MineConfGui.probeText(locale)
+        val probe = ImGuiFonts.probeText(locale)
         assumeTrue(probe.length > 1, "the language of ${locale.language} has no text of its own")
 
         // the probe text of the language and the characters of the names that were drawn as `?` before

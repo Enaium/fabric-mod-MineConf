@@ -145,6 +145,7 @@ public class BuilderTest {
 
     @Test
     public void requires() {
-        assertThrows(NullPointerException.class, () -> ConfBuilder.create().literal().build(""));
+        // the id of a conf is required, a lateinit property that was never set is read
+        assertThrows(kotlin.UninitializedPropertyAccessException.class, () -> ConfBuilder.create().literal().build(""));
     }
 }
