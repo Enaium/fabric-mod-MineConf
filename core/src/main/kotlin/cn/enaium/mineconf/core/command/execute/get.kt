@@ -33,7 +33,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder
 /**
  * @author Enaium
  */
-@Suppress("UNCHECKED_CAST", "UPPER_BOUND_VIOLATED_IN_TYPE_OPERATOR_OR_PARAMETER_BOUNDS_WARNING")
+@Suppress("UNCHECKED_CAST")
 fun get(): LiteralArgumentBuilder<CommonSource> {
     val get = literal("get")
     MineConfLoader.MINE_CONF.forEach { (modId, mineConf) ->

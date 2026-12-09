@@ -19,7 +19,7 @@ package cn.enaium.mineconf.core.conf
 /**
  * @author Enaium
  */
-class EnumConf<T : Enum<T>>(
+class EnumConf<T : Enum<*>>(
     id: String,
     name: String,
     description: String,

@@ -28,7 +28,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder
 /**
  * @author Enaium
  */
-@Suppress("UNCHECKED_CAST", "UPPER_BOUND_VIOLATED_IN_TYPE_OPERATOR_OR_PARAMETER_BOUNDS_WARNING")
+@Suppress("UNCHECKED_CAST")
 fun EnumConf<*>.enum(id: LiteralArgumentBuilder<CommonSource>) {
     this as EnumConf<Enum<*>>
     this.type.enumConstants.forEach {

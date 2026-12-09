@@ -32,6 +32,7 @@ import net.minecraft.client.renderer.item.ItemStackRenderState
 import net.minecraft.client.renderer.texture.TextureAtlas
 import net.minecraft.client.renderer.texture.TextureAtlasSprite
 import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.data.AtlasIds
 import net.minecraft.resources.Identifier
 import net.minecraft.util.RandomSource
 import net.minecraft.world.item.ItemDisplayContext
@@ -57,6 +58,32 @@ object AtlasSprites : SpriteProvider {
         "item" to TextureAtlas.LOCATION_ITEMS
     )
 
+    /**
+     * The id of the definition of the atlas of a texture location. The atlas manager of this version
+     * names an atlas by the definition it stitches, not by the texture it fills, so the two names of the
+     * atlases are paired here.
+     */
+    private val atlasIds = mapOf(
+        TextureAtlas.LOCATION_BLOCKS to AtlasIds.BLOCKS,
+        TextureAtlas.LOCATION_ITEMS to AtlasIds.ITEMS
+    )
+
+    /**
+     * The atlas of [location]. The manager is the only way to an atlas of this version: the texture
+     * manager hands out the texture of an atlas, not the atlas, and only the atlas knows its sprites,
+     * the missing sprite and the texture views an icon is drawn with.
+     */
+    private fun atlasOf(location: Identifier): TextureAtlas? {
+        val id = atlasIds[location] ?: return null
+        var found: TextureAtlas? = null
+        Minecraft.getInstance().atlasManager.forEach { atlasId, atlas ->
+            if (found == null && atlasId == id) {
+                found = atlas
+            }
+        }
+        return found
+    }
+
     /** No atlas has a sprite under this name, so it is how a missing sprite is recognized. */
     private val unknown = Identifier.withDefaultNamespace("block/mineconf_unknown")
 
@@ -71,7 +98,7 @@ object AtlasSprites : SpriteProvider {
         val location = atlases[form] ?: return null
         // The atlas of this moment is asked for everything: a resource reload stitches the atlas again
         // and replaces its sprites and its texture, so something held from an earlier load is stale.
-        val atlas = Minecraft.getInstance().textureManager.getTexture(location) as? TextureAtlas ?: return null
+        val atlas = atlasOf(location) ?: return null
         val sprite = atlas.getSprite(
             Identifier.fromNamespaceAndPath(identifier.namespace, "$form/${identifier.path}")
         )
@@ -100,7 +127,7 @@ object AtlasSprites : SpriteProvider {
     /** The rect of [sprite] cut out of the texture of the atlas it belongs to. */
     private fun sprite(sprite: TextureAtlasSprite): Sprite? {
         val location = sprite.atlasLocation()
-        val atlas = Minecraft.getInstance().textureManager.getTexture(location) as? TextureAtlas ?: return null
+        val atlas = atlasOf(location) ?: return null
         if (sprite === atlas.getSprite(unknown)) {
             return null
         }
@@ -129,8 +156,7 @@ object AtlasSprites : SpriteProvider {
      */
     fun prepare() {
         atlases.forEach { (_, location) ->
-            val atlas = Minecraft.getInstance().textureManager.getTexture(location) as? TextureAtlas
-                ?: return@forEach
+            val atlas = atlasOf(location) ?: return@forEach
             val views = (atlas as TextureAtlasAccessor).`mineconf$mipViews`()
             nearest(views?.firstOrNull()?.texture())
         }

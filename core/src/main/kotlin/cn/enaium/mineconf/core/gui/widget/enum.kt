@@ -23,7 +23,7 @@ import imgui.ImGui
 /**
  * @author Enaium
  */
-@Suppress("UNCHECKED_CAST", "UPPER_BOUND_VIOLATED_IN_TYPE_OPERATOR_OR_PARAMETER_BOUNDS_WARNING")
+@Suppress("UNCHECKED_CAST")
 fun EnumConf<*>.enum(id: String) {
     this as EnumConf<Enum<*>>
     ImGui.setNextItemWidth(-Float.MIN_VALUE)
